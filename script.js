@@ -1,4 +1,4 @@
-/* لرمارکت v4 — خرید مهمان + Supabase + حالت محلی + پرداخت کارت بانکی */
+/* لرمارکت v4 — خرید مهمان + Supabase + حالت محلی + پرداخت کارت بانکی + صفحه پرداخت */
 var CONFIG={brandName:'لرمارکت',slogan:'تازه، سریع، به‌صرفه',defaultAdminPass:'mehrshop123',imageBucket:'products',imageMaxSize:800,imageQuality:.8,defaultShipCost:30000,defaultFreeShipOver:500000};
 var ADMIN_EMAILS=['admin@larmarket.ir','heradmmk@gmail.com','heradmmk@gmil.com','afsungar60@gmail.com'];
 var sb=null,dbConnected=false,supabaseReachable=false;
@@ -14,7 +14,7 @@ var activeCat='همه',searchQuery='',currentProduct=null,activeCoupon=null,pend
 var ordersFilter='all',reviewsFilter='pending',sortBy='new',filterInStock=false,filterDiscount=false,filterMinPrice='',filterMaxPrice='';
 var currentPage=1,itemsPerPage=12,infiniteScrollMode=true,salesChartInstance=null,viewsChartInstance=null;
 var aiGenData={images:[],selectedImages:[]},currentViewingOrder=null,checkoutMode=false;
-var selectedPayMethod='card';
+var selectedPayMethod='card',currentPayingOrder=null;
 
 function $(id){return document.getElementById(id)}
 function safeSet(id,p,v){var e=$(id);if(e)e[p]=v}
@@ -142,7 +142,7 @@ function go(page){
  var ps=document.querySelectorAll('.page');for(var i=0;i<ps.length;i++)ps[i].classList.remove('active');
  var el=$('page-'+page);if(!el){console.error('no page-'+page);showToast('صفحه یافت نشد','error');return}
  el.classList.add('active');if(window.scrollTo)window.scrollTo({top:0,behavior:'smooth'});
- try{if(page==='admin')renderAdmin();if(page==='wish')renderWishlist();if(page==='account')renderAccount();if(page==='addresses')renderAddresses();if(page==='my-orders')renderMyOrders();if(page==='gallery')renderGallery()}catch(e){console.error(e)}
+ try{if(page==='admin')renderAdmin();if(page==='wish')renderWishlist();if(page==='account')renderAccount();if(page==='addresses')renderAddresses();if(page==='my-orders')renderMyOrders();if(page==='gallery')renderGallery();if(page==='payment')renderPaymentPage(currentPayingOrder)}catch(e){console.error(e)}
 }
 function scrollToProducts(){var s=$('productsSection');if(s)s.scrollIntoView({behavior:'smooth'})}
 function renderGallery(){var g=$('galleryGrid');if(!g)return;var imgs=[];products.forEach(function(p){getProductImages(p).forEach(function(u){if(imgs.indexOf(u)===-1)imgs.push(u)})});if(!imgs.length){g.innerHTML='<p style="color:var(--muted);grid-column:1/-1;text-align:center;">عکسی موجود نیست</p>';return}g.innerHTML=imgs.slice(0,30).map(function(u){return '<img src="'+esc(u)+'" loading="lazy" onclick="window.open(this.src,\'_blank\')">'}).join('')}
@@ -237,7 +237,7 @@ function openCart(){if($('cartPanel'))$('cartPanel').classList.add('open');if($(
 function closeCart(){if($('cartPanel'))$('cartPanel').classList.remove('open');if($('overlay'))$('overlay').classList.remove('show')}
 function applyCoupon(){var code=(($('couponInput')&&$('couponInput').value.trim())||'').toUpperCase();var c=coupons.find(function(x){return String(x.code||'').toUpperCase()===code});if(!c){showToast('کد معتبر نیست','error');return}var t=getCartSubtotal();var v=isCouponValid(c,t);if(!v.ok){showToast(v.msg,'warning');return}activeCoupon=c;updateCart();showToast('کد '+c.percent+'٪ اعمال شد ✅','success')}
 
-/* Checkout مهمان + پرداخت کارت بانکی */
+/* Checkout مهمان + پرداخت کارت بانکی + هدایت به صفحه پرداخت */
 function checkout(){
  if(!Object.keys(cart).length){showToast('سبد خالی است','warning');return}
  closeCart();openAddressModal(true);
@@ -281,8 +281,33 @@ async function completeOrder(addr){
  if(activeCoupon){activeCoupon.used_count=Number(activeCoupon.used_count||0)+1;if(sb&&dbConnected&&supabaseReachable){try{await sb.from('coupons').update({used_count:activeCoupon.used_count}).eq('id',activeCoupon.id)}catch(e){}}saveLocalDB()}
  for(var i=0;i<updates.length;i++){try{await dbUpdateProduct(updates[i].id,{sold:updates[i].sold,stock:updates[i].stock})}catch(e){}}
  cart={};activeCoupon=null;saveLS('mehr_cart',cart);updateCart();closeCart();renderProducts();
- addNotif('سفارش جدید از '+o.user_name,'order');showOrderSuccess(o);
+ addNotif('سفارش جدید از '+o.user_name,'order');
+ currentPayingOrder=o;
+ go('payment');
 }
+function renderPaymentPage(o){
+ if(!o){var el=$('paymentBody');if(el)el.innerHTML='<div class="empty-box"><div class="big">💳</div><h4>سفارشی برای پرداخت نیست</h4></div>';return}
+ var el=$('paymentBody');if(!el){showOrderSuccess(o);return}
+ var card=shopInfo.cardNumber||'شماره کارت در پنل تنظیم نشده';
+ el.innerHTML=
+  '<div class="track-card" style="text-align:center;">'+
+   '<div style="font-size:2.6rem;">💳</div>'+
+   '<h3 style="margin:8px 0;color:var(--primary-dark);">پرداخت سفارش</h3>'+
+   '<p style="font-size:.85rem;color:var(--muted);margin:6px 0;">کد پیگیری:</p>'+
+   '<div style="font-family:monospace;font-size:1.5rem;font-weight:bold;color:#EA580C;letter-spacing:2px;padding:10px;background:#fff7ed;border-radius:10px;border:2px dashed #FDBA74;margin-bottom:12px;">'+esc(o.track_code)+'</div>'+
+   '<p style="font-size:.9rem;margin:8px 0;">مبلغ قابل پرداخت:</p>'+
+   '<div style="font-size:1.3rem;font-weight:bold;color:var(--primary-dark);margin-bottom:14px;">'+fmt(o.total)+' تومان</div>'+
+   '<p style="font-size:.85rem;line-height:1.9;">لطفاً مبلغ را به شماره کارت زیر واریز کنید:</p>'+
+   '<div style="font-family:monospace;font-size:1.05rem;font-weight:bold;background:#f8fafc;border-radius:10px;padding:12px;margin:8px 0;border:1px dashed #cbd5e1;direction:ltr;">'+esc(card)+'</div>'+
+   '<p style="font-size:.78rem;color:var(--muted);margin-top:8px;">پس از واریز، کد پیگیری را نگه دارید. تأیید پرداخت توسط پشتیبانی انجام می‌شود.</p>'+
+   '<div style="display:flex;gap:8px;flex-direction:column;margin-top:16px;">'+
+    '<button class="btn" onclick="copyPayInfo(\''+esc(o.track_code)+'\')">📋 کپی کد پیگیری</button>'+
+    '<button class="btn btn-outline" onclick="copyPayInfo(\''+esc(card)+'\')">📋 کپی شماره کارت</button>'+
+    '<button class="btn btn-outline" onclick="go(\'home\')">بازگشت به فروشگاه</button>'+
+   '</div>'+
+  '</div>';
+}
+function copyPayInfo(txt){if(navigator.clipboard)navigator.clipboard.writeText(txt);showToast('کپی شد ✅','success')}
 function showOrderSuccess(o){
  var cardInfo=o.payment_method==='card'
   ?'<p style="color:#666;font-size:.78rem;margin-top:10px;line-height:1.8;">روش پرداخت: 💳 کارت بانکی<br>لطفاً مبلغ <b>'+fmt(o.total)+' تومان</b> را به شماره کارت زیر واریز کنید:</p><div style="font-family:monospace;font-size:1.05rem;font-weight:bold;background:#f8fafc;border-radius:10px;padding:10px;margin-top:6px;border:1px dashed #cbd5e1;">'+(shopInfo.cardNumber||'شماره کارت در پنل تنظیم نشده')+'</div>'
@@ -563,5 +588,5 @@ Object.assign(window,{
  clearFilters:clearFilters,goPage:goPage,toggleNotifs:toggleNotifs,closeNotifModal:closeNotifModal,importCSV:importCSV,
  exportProductsCSV:exportProductsCSV,exportOrdersCSV:exportOrdersCSV,downloadSampleCSV:downloadSampleCSV,shareProduct:shareProduct,
  submitContact:submitContact,updateWishCount:updateWishCount,renderProducts:renderProducts,renderAdmin:renderAdmin,hideSearchSuggest:hideSearchSuggest,
- selectPayMethod:selectPayMethod
+ selectPayMethod:selectPayMethod,renderPaymentPage:renderPaymentPage,copyPayInfo:copyPayInfo
 });
