@@ -720,6 +720,20 @@ footer{background:#1F1508;color:#d1d5db;margin-top:40px}
   <div class="form-group"><label>شهر</label><input id="addrCity"></div>
   <div class="form-group"><label>آدرس</label><textarea id="addrAddress" rows="2"></textarea></div>
   <div class="form-group"><label>کد پستی</label><input id="addrPostal"></div>
+  <div style="margin:12px 0;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--input-bg);">
+  <div style="font-size:.85rem;font-weight:bold;margin-bottom:8px;">روش پرداخت:</div>
+  <label style="display:flex;align-items:center;gap:8px;margin-bottom:6px;cursor:pointer;">
+    <input type="radio" name="payMethod" value="card" checked onchange="selectPayMethod('card')">
+    <span>💳 کارت بانکی (کارت‌به‌کارت / پرداخت در محل)</span>
+  </label>
+  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;opacity:.6;">
+    <input type="radio" name="payMethod" value="online" disabled>
+    <span>🌐 پرداخت آنلاین (به‌زودی)</span>
+  </label>
+  <div id="cardPayInfo" style="display:none;margin-top:8px;font-size:.78rem;color:var(--muted);line-height:1.7;">
+    پس از ثبت سفارش، شماره کارت برای واریز نمایش داده می‌شود. کد پیگیری را نگه دارید.
+  </div>
+</div>
   <button class="btn" onclick="saveAddress()">💾 ذخیره</button>
 </div></div>
 
