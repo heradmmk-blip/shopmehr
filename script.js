@@ -1,4 +1,4 @@
-/* لرمارکت v4 — خرید مهمان + Supabase + حالت محلی + پرداخت کارت بانکی + صفحه پرداخت */
+/* لرمارکت v4 — خرید مهمان + Supabase + حالت محلی + پرداخت کارت بانکی + هدایت به صفحه پرداخت */
 var CONFIG={brandName:'لرمارکت',slogan:'تازه، سریع، به‌صرفه',defaultAdminPass:'mehrshop123',imageBucket:'products',imageMaxSize:800,imageQuality:.8,defaultShipCost:30000,defaultFreeShipOver:500000};
 var ADMIN_EMAILS=['admin@larmarket.ir','heradmmk@gmail.com','heradmmk@gmil.com','afsungar60@gmail.com'];
 var sb=null,dbConnected=false,supabaseReachable=false;
