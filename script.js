@@ -1,4 +1,4 @@
-/* لرمارکت v4 — خرید مهمان + Supabase + حالت محلی */
+/* لرمارکت v4 — خرید مهمان + Supabase + حالت محلی + پرداخت کارت بانکی */
 var CONFIG={brandName:'لرمارکت',slogan:'تازه، سریع، به‌صرفه',defaultAdminPass:'mehrshop123',imageBucket:'products',imageMaxSize:800,imageQuality:.8,defaultShipCost:30000,defaultFreeShipOver:500000};
 var ADMIN_EMAILS=['admin@larmarket.ir','heradmmk@gmail.com','heradmmk@gmil.com','afsungar60@gmail.com'];
 var sb=null,dbConnected=false,supabaseReachable=false;
@@ -8,12 +8,13 @@ var adminAuth=sessionStorage.getItem('mehr_admin')==='1',adminPass=loadLS('mehr_
 var aiCfg=loadLS('mehr_ai',{key:'',model:'gemini-2.0-flash'}),pexelsKey=loadLS('mehr_pexels','');
 var shipCfg=loadLS('mehr_shipping',{cost:CONFIG.defaultShipCost,freeOver:CONFIG.defaultFreeShipOver});
 var banner=loadLS('mehr_banner',{url:'🌿',text:''});
-var shopInfo=loadLS('mehr_shopinfo',{brand:'لرمارکت',slogan:'تازه، سریع، به‌صرفه',phone:'',email:'',address:'',topBar:'🌿 لرمارکت | تازه، سریع، به‌صرفه',story:'لرمارکت با هدف ساده‌ای شروع شد: خرید روزمره باید سریع، ساده و به‌صرفه باشه.'});
+var shopInfo=loadLS('mehr_shopinfo',{brand:'لرمارکت',slogan:'تازه، سریع، به‌صرفه',phone:'',email:'',address:'',topBar:'🌿 لرمارکت | تازه، سریع، به‌صرفه',story:'لرمارکت با هدف ساده‌ای شروع شد: خرید روزمره باید سریع، ساده و به‌صرفه باشه.',cardNumber:''});
 var supabaseCfg=loadLS('mehr_supabase',{url:'',key:''});
 var activeCat='همه',searchQuery='',currentProduct=null,activeCoupon=null,pendingImages=[],editingId=null,isLoading=true;
 var ordersFilter='all',reviewsFilter='pending',sortBy='new',filterInStock=false,filterDiscount=false,filterMinPrice='',filterMaxPrice='';
 var currentPage=1,itemsPerPage=12,infiniteScrollMode=true,salesChartInstance=null,viewsChartInstance=null;
 var aiGenData={images:[],selectedImages:[]},currentViewingOrder=null,checkoutMode=false;
+var selectedPayMethod='card';
 
 function $(id){return document.getElementById(id)}
 function safeSet(id,p,v){var e=$(id);if(e)e[p]=v}
@@ -130,7 +131,7 @@ function addImageByUrl(){var url=prompt('آدرس عکس (URL):');if(!url)return
 
 /* Shop settings */
 function applyShopInfo(){var s=shopInfo;safeText('brandName',s.brand||'فروشگاه');document.title=(s.brand||'فروشگاه')+' | '+(s.slogan||'');if(s.topBar&&$('topBar')){var sp=$('topBar').querySelector('.top-bar-text');if(sp)sp.textContent=s.topBar}safeText('heroTitle',(banner.text||s.slogan||'خرید آسان')+' '+(banner.url||'🌿'));safeText('ftBrand','🌿 '+(s.brand||'فروشگاه'));safeText('ftSlogan',(s.slogan||'')+'.');safeText('ftPhone',s.phone||'');safeText('ftEmail',s.email||'');safeText('ftCopyBrand',s.brand||'');safeText('ctPhone',s.phone||'');safeText('ctEmail',s.email||'');safeText('abTitle','🌿 درباره '+(s.brand||''));safeText('abSlogan',s.slogan||'');safeText('abStory',s.story||'')}
-function saveShopInfo(){shopInfo={brand:($('siBrand')&&$('siBrand').value.trim())||'فروشگاه',slogan:($('siSlogan')&&$('siSlogan').value.trim())||'',phone:($('siPhone')&&$('siPhone').value.trim())||'',email:($('siEmail')&&$('siEmail').value.trim())||'',address:($('siAddress')&&$('siAddress').value.trim())||'',topBar:($('siTopBar')&&$('siTopBar').value.trim())||'',story:($('siStory')&&$('siStory').value.trim())||''};saveLS('mehr_shopinfo',shopInfo);applyShopInfo();safeText('siStatus','✅ ذخیره شد.');showToast('تنظیمات ذخیره شد','success')}
+function saveShopInfo(){shopInfo={brand:($('siBrand')&&$('siBrand').value.trim())||'فروشگاه',slogan:($('siSlogan')&&$('siSlogan').value.trim())||'',phone:($('siPhone')&&$('siPhone').value.trim())||'',email:($('siEmail')&&$('siEmail').value.trim())||'',address:($('siAddress')&&$('siAddress').value.trim())||'',topBar:($('siTopBar')&&$('siTopBar').value.trim())||'',story:($('siStory')&&$('siStory').value.trim())||'',cardNumber:($('siCardNumber')&&$('siCardNumber').value.trim())||''};saveLS('mehr_shopinfo',shopInfo);applyShopInfo();safeText('siStatus','✅ ذخیره شد.');showToast('تنظیمات ذخیره شد','success')}
 function saveShipping(){shipCfg={cost:Number($('shipCost')&&$('shipCost').value)||0,freeOver:Number($('freeShipOver')&&$('freeShipOver').value)||0};saveLS('mehr_shipping',shipCfg);safeText('shipStatus','✅ ذخیره شد.');showToast('تنظیمات ارسال ذخیره شد','success');updateCart()}
 function saveBanner(){banner={url:($('bannerUrl')&&$('bannerUrl').value.trim())||'🌿',text:($('bannerText')&&$('bannerText').value.trim())||''};saveLS('mehr_banner',banner);applyShopInfo();showToast('بنر ذخیره شد','success')}
 
@@ -236,7 +237,7 @@ function openCart(){if($('cartPanel'))$('cartPanel').classList.add('open');if($(
 function closeCart(){if($('cartPanel'))$('cartPanel').classList.remove('open');if($('overlay'))$('overlay').classList.remove('show')}
 function applyCoupon(){var code=(($('couponInput')&&$('couponInput').value.trim())||'').toUpperCase();var c=coupons.find(function(x){return String(x.code||'').toUpperCase()===code});if(!c){showToast('کد معتبر نیست','error');return}var t=getCartSubtotal();var v=isCouponValid(c,t);if(!v.ok){showToast(v.msg,'warning');return}activeCoupon=c;updateCart();showToast('کد '+c.percent+'٪ اعمال شد ✅','success')}
 
-/* Checkout مهمان */
+/* Checkout مهمان + پرداخت کارت بانکی */
 function checkout(){
  if(!Object.keys(cart).length){showToast('سبد خالی است','warning');return}
  closeCart();openAddressModal(true);
@@ -245,9 +246,17 @@ function openAddressModal(isCheckout){
  checkoutMode=!!isCheckout;
  ['addrTitle','addrFullName','addrPhone','addrProvince','addrCity','addrAddress','addrPostal'].forEach(function(id){safeSet(id,'value','')});
  if(userProfile){safeSet('addrFullName','value',userProfile.name||'');safeSet('addrPhone','value',userProfile.phone||'')}
+ selectedPayMethod='card';
+ var pm=document.querySelector('input[name="payMethod"][value="card"]');if(pm)pm.checked=true;
+ selectPayMethod('card');
  if($('addressModal'))$('addressModal').classList.add('open');
 }
 function closeAddressModal(){if($('addressModal'))$('addressModal').classList.remove('open')}
+function selectPayMethod(m){
+ selectedPayMethod=m;
+ var info=$('cardPayInfo');
+ if(info) info.style.display=(m==='card')?'block':'none';
+}
 async function saveAddress(){
  var fn=($('addrFullName')&&$('addrFullName').value.trim())||'',p=($('addrPhone')&&$('addrPhone').value.trim())||'',pr=($('addrProvince')&&$('addrProvince').value.trim())||'',c=($('addrCity')&&$('addrCity').value.trim())||'',a=($('addrAddress')&&$('addrAddress').value.trim())||'',pc=($('addrPostal')&&$('addrPostal').value.trim())||'',t=($('addrTitle')&&$('addrTitle').value.trim())||'آدرس';
  if(!fn||!p||!pr||!c||!a){showToast('نام، موبایل، استان، شهر و آدرس را کامل کن','warning');return}
@@ -264,7 +273,9 @@ async function completeOrder(addr){
  ids.forEach(function(id){var p=products.find(function(x){return sameId(x.id,id)});if(!p)return;var q=cart[id],fp=getFinalPrice(p);subtotal+=fp*q;items.push({id:p.id,name:p.name,price:fp,original_price:p.price,qty:q});updates.push({id:p.id,sold:(Number(p.sold)||0)+q,stock:Math.max(0,(Number(p.stock)||0)-q)})});
  var discount=0;if(activeCoupon){var v=isCouponValid(activeCoupon,subtotal);if(v.ok)discount=Math.round(subtotal*Number(activeCoupon.percent)/100);else activeCoupon=null}
  var after=Math.max(0,subtotal-discount),ship=calculateShipping(after),total=after+ship;
- var o={id:uid(),track_code:'',date:new Date().toLocaleString('fa-IR'),created_at:new Date().toISOString(),user_name:addr.full_name,user_id:user?user.id:null,is_guest:!user,address:addr.province+'، '+addr.city+'، '+addr.address,phone:addr.phone,postal:addr.postal_code||'',items:items,subtotal:subtotal,total:total,discount:discount,shipping:ship,status:'pending'};
+ var pm=document.querySelector('input[name="payMethod"]:checked');
+ var payMethod=pm?pm.value:(selectedPayMethod||'card');
+ var o={id:uid(),track_code:'',date:new Date().toLocaleString('fa-IR'),created_at:new Date().toISOString(),user_name:addr.full_name,user_id:user?user.id:null,is_guest:!user,address:addr.province+'، '+addr.city+'، '+addr.address,phone:addr.phone,postal:addr.postal_code||'',items:items,subtotal:subtotal,total:total,discount:discount,shipping:ship,payment_method:payMethod,payment_status:'pending',status:'pending'};
  o.track_code=trackOf(o);
  var ok=await dbInsertOrder(o);if(!ok)return;
  if(activeCoupon){activeCoupon.used_count=Number(activeCoupon.used_count||0)+1;if(sb&&dbConnected&&supabaseReachable){try{await sb.from('coupons').update({used_count:activeCoupon.used_count}).eq('id',activeCoupon.id)}catch(e){}}saveLocalDB()}
@@ -273,9 +284,12 @@ async function completeOrder(addr){
  addNotif('سفارش جدید از '+o.user_name,'order');showOrderSuccess(o);
 }
 function showOrderSuccess(o){
+ var cardInfo=o.payment_method==='card'
+  ?'<p style="color:#666;font-size:.78rem;margin-top:10px;line-height:1.8;">روش پرداخت: 💳 کارت بانکی<br>لطفاً مبلغ <b>'+fmt(o.total)+' تومان</b> را به شماره کارت زیر واریز کنید:</p><div style="font-family:monospace;font-size:1.05rem;font-weight:bold;background:#f8fafc;border-radius:10px;padding:10px;margin-top:6px;border:1px dashed #cbd5e1;">'+(shopInfo.cardNumber||'شماره کارت در پنل تنظیم نشده')+'</div>'
+  :'';
  var ov=document.createElement('div');
  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:99999;padding:16px;';
- ov.innerHTML='<div style="background:#fff;color:#222;border-radius:18px;max-width:380px;width:100%;padding:24px;text-align:center;box-shadow:0 12px 48px rgba(0,0,0,.35);direction:rtl"><div style="font-size:3rem;">✅</div><h3 style="margin:10px 0 4px;color:#16A34A;">سفارش با موفقیت ثبت شد!</h3><p style="color:#666;font-size:.85rem;margin:8px 0;">کد پیگیری سفارش شما:</p><div style="font-family:monospace;font-size:1.7rem;font-weight:bold;color:#EA580C;letter-spacing:2px;padding:12px;background:#fff7ed;border-radius:12px;border:2px dashed #FDBA74;">'+esc(o.track_code)+'</div><p style="color:#666;font-size:.78rem;margin-top:10px;line-height:1.8;">این کد را نگه دارید.<br>پیگیری از منوی «پیگیری سفارش» در پایین سایت.</p><div style="display:flex;gap:8px;margin-top:16px;flex-direction:column;"><button id="_okCopy" style="padding:12px;border-radius:10px;border:none;background:#EA580C;color:#fff;font-size:.95rem;cursor:pointer;">📋 کپی کد پیگیری</button><button id="_okClose" style="padding:12px;border-radius:10px;border:1px solid #ddd;background:#fff;color:#333;font-size:.95rem;cursor:pointer;">بستن</button></div></div>';
+ ov.innerHTML='<div style="background:#fff;color:#222;border-radius:18px;max-width:380px;width:100%;padding:24px;text-align:center;box-shadow:0 12px 48px rgba(0,0,0,.35);direction:rtl"><div style="font-size:3rem;">✅</div><h3 style="margin:10px 0 4px;color:#16A34A;">سفارش با موفقیت ثبت شد!</h3><p style="color:#666;font-size:.85rem;margin:8px 0;">کد پیگیری سفارش شما:</p><div style="font-family:monospace;font-size:1.7rem;font-weight:bold;color:#EA580C;letter-spacing:2px;padding:12px;background:#fff7ed;border-radius:12px;border:2px dashed #FDBA74;">'+esc(o.track_code)+'</div>'+cardInfo+'<p style="color:#666;font-size:.78rem;margin-top:10px;line-height:1.8;">این کد را نگه دارید.<br>پیگیری از منوی «پیگیری سفارش» در پایین سایت.</p><div style="display:flex;gap:8px;margin-top:16px;flex-direction:column;"><button id="_okCopy" style="padding:12px;border-radius:10px;border:none;background:#EA580C;color:#fff;font-size:.95rem;cursor:pointer;">📋 کپی کد پیگیری</button><button id="_okClose" style="padding:12px;border-radius:10px;border:1px solid #ddd;background:#fff;color:#333;font-size:.95rem;cursor:pointer;">بستن</button></div></div>';
  document.body.appendChild(ov);
  ov.querySelector('#_okClose').onclick=function(){ov.remove()};
  ov.querySelector('#_okCopy').onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(o.track_code);showToast('کد پیگیری کپی شد','success')};
@@ -291,7 +305,8 @@ function searchOrder(){
 function renderOrderCard(o){
  var s=STATUS_LABELS[o.status||'pending']||STATUS_LABELS.pending,sc=o.track_code||trackOf(o);
  var il=(o.items||[]).map(function(it){return '<div style="display:flex;justify-content:space-between;padding:5px 0;font-size:.85rem;border-bottom:1px dashed var(--border);"><span>'+esc(it.name)+' × '+fmt(it.qty)+'</span><span>'+fmt(it.price*it.qty)+' ت</span></div>'}).join('');
- return '<div class="track-card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;"><div><b style="font-family:monospace;font-size:1.1rem;color:var(--primary);">#'+esc(sc)+'</b><div style="font-size:.8rem;color:var(--muted);">'+esc(o.date||'')+'</div></div><span class="status-badge '+s.cls+'">'+s.icon+' '+s.label+'</span></div>'+(o.address?'<div style="font-size:.85rem;margin-bottom:6px;"><b>آدرس:</b> '+esc(o.address)+'</div>':'')+'<div style="font-size:.85rem;"><b>جمع:</b> '+fmt(o.total)+' تومان</div><details style="margin-top:10px;"><summary style="cursor:pointer;font-size:.85rem;color:var(--primary);">مشاهده اقلام</summary><div style="margin-top:6px;">'+il+'</div></details></div>';
+ var payLine=o.payment_method?'<div style="font-size:.82rem;margin-top:4px;"><b>پرداخت:</b> '+(o.payment_method==='card'?'💳 کارت بانکی':'🌐 آنلاین')+' — '+(o.payment_status==='paid'?'تأیید شده':'در انتظار')+'</div>':'';
+ return '<div class="track-card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;"><div><b style="font-family:monospace;font-size:1.1rem;color:var(--primary);">#'+esc(sc)+'</b><div style="font-size:.8rem;color:var(--muted);">'+esc(o.date||'')+'</div></div><span class="status-badge '+s.cls+'">'+s.icon+' '+s.label+'</span></div>'+(o.address?'<div style="font-size:.85rem;margin-bottom:6px;"><b>آدرس:</b> '+esc(o.address)+'</div>':'')+'<div style="font-size:.85rem;"><b>جمع:</b> '+fmt(o.total)+' تومان</div>'+payLine+'<details style="margin-top:10px;"><summary style="cursor:pointer;font-size:.85rem;color:var(--primary);">مشاهده اقلام</summary><div style="margin-top:6px;">'+il+'</div></details></div>';
 }
 
 /* Account */
@@ -313,7 +328,7 @@ function renderAdmin(){
  var pr=reviews.filter(function(r){return r.approved===false}).length;
  var sg=$('statsGrid');if(sg){sg.innerHTML='<div class="stat-card" onclick="showStatDetail(\'revenue\')"><div class="label">💰 درآمد</div><div class="value">'+fmt(tr)+'</div><div class="sub">تومان — کلیک</div></div><div class="stat-card" onclick="showStatDetail(\'orders\')"><div class="label">🧾 سفارش</div><div class="value">'+fmt(to)+'</div><div class="sub">کلیک</div></div><div class="stat-card" onclick="showStatDetail(\'sales\')"><div class="label">📦 فروش</div><div class="value">'+fmt(ts)+'</div><div class="sub">قلم</div></div><div class="stat-card" onclick="showStatDetail(\'visits\')"><div class="label">👁️ بازدید</div><div class="value">'+fmt(tv)+'</div><div class="sub">بار</div></div><div class="stat-card" onclick="showStatDetail(\'users\')"><div class="label">👥 کاربران</div><div class="value">'+fmt(un)+'</div><div class="sub">خریدار</div></div><div class="stat-card" onclick="go(\'admin\')"><div class="label">⭐ نظرات</div><div class="value">'+fmt(pr)+'</div><div class="sub">در انتظار</div></div>'}
  renderCharts();renderUsersTable();renderCategoriesAdmin();renderProductsAdmin();renderOrdersAdmin();renderReviewsAdmin();renderCouponsAdmin();
- safeSet('siBrand','value',shopInfo.brand||'');safeSet('siSlogan','value',shopInfo.slogan||'');safeSet('siPhone','value',shopInfo.phone||'');safeSet('siEmail','value',shopInfo.email||'');safeSet('siAddress','value',shopInfo.address||'');safeSet('siTopBar','value',shopInfo.topBar||'');safeSet('siStory','value',shopInfo.story||'');safeText('siStatus','');
+ safeSet('siBrand','value',shopInfo.brand||'');safeSet('siSlogan','value',shopInfo.slogan||'');safeSet('siPhone','value',shopInfo.phone||'');safeSet('siEmail','value',shopInfo.email||'');safeSet('siAddress','value',shopInfo.address||'');safeSet('siTopBar','value',shopInfo.topBar||'');safeSet('siStory','value',shopInfo.story||'');safeSet('siCardNumber','value',shopInfo.cardNumber||'');safeText('siStatus','');
  safeSet('shipCost','value',shipCfg.cost||0);safeSet('freeShipOver','value',shipCfg.freeOver||0);safeText('shipStatus','');
  safeSet('bannerUrl','value',banner.url||'');safeSet('bannerText','value',banner.text||'');
  safeSet('aiKey','value',aiCfg.key||'');safeSet('aiModel','value',aiCfg.model||'gemini-2.0-flash');safeSet('pexelsKeyInput','value',pexelsKey||'');
@@ -347,7 +362,14 @@ function showStatDetail(type){
  safeText('statModalTitle',title);safeSet('statModalBody','innerHTML',body);if($('statModal'))$('statModal').classList.add('open');
 }
 async function updateOrderStatus(id,st){var idx=orders.findIndex(function(x){return sameId(x.id,id)});if(idx>-1){orders[idx].status=st;saveLocalDB()}if(sb&&dbConnected&&supabaseReachable){try{await sb.from('orders').update({status:st}).eq('id',id)}catch(e){}}var o=orders[idx];addNotif('وضعیت سفارش #'+(o&&o.track_code?o.track_code:String(id).slice(-8))+' به '+STATUS_LABELS[st].label+' تغییر کرد','order');renderAdmin();showToast('وضعیت به‌روز شد','success')}
-function viewOrderDetail(id){var o=orders.find(function(x){return sameId(x.id,id)});if(!o)return;currentViewingOrder=o;var items=(o.items||[]).map(function(it){return '<div class="detail-row"><span>'+esc(it.name)+' × '+fmt(it.qty)+'</span><span class="amount">'+fmt(it.price*it.qty)+' ت</span></div>'}).join('');safeSet('orderDetailBody','innerHTML','<div class="detail-row"><span class="name">کد سفارش:</span><span style="font-family:monospace;">#'+esc(o.track_code||trackOf(o))+'</span></div><div class="detail-row"><span class="name">تاریخ:</span><span>'+esc(o.date||'')+'</span></div><div class="detail-row"><span class="name">کاربر:</span><span>'+esc(o.user_name||'')+'</span></div><div class="detail-row"><span class="name">تلفن:</span><span>'+esc(o.phone||'')+'</span></div><div class="detail-row"><span class="name">آدرس:</span><span style="font-size:.82rem;">'+esc(o.address||'')+'</span></div><div class="detail-row"><span class="name">وضعیت:</span><span class="status-badge '+(STATUS_LABELS[o.status||'pending']||STATUS_LABELS.pending).cls+'">'+(STATUS_LABELS[o.status||'pending']||STATUS_LABELS.pending).label+'</span></div><h4 style="margin-top:14px;">اقلام:</h4>'+items+'<div class="detail-row" style="margin-top:10px;"><span class="name">جمع کالاها:</span><span>'+fmt(o.subtotal||o.total)+' ت</span></div>'+(o.discount?'<div class="detail-row"><span class="name" style="color:var(--danger)">تخفیف:</span><span style="color:var(--danger)">'+fmt(o.discount)+' ت</span></div>':'')+(o.shipping!==undefined?'<div class="detail-row"><span class="name">ارسال:</span><span>'+(o.shipping?fmt(o.shipping)+' ت':'رایگان')+'</span></div>':'')+'<div class="detail-row" style="font-size:1.05rem;"><span class="name">جمع کل:</span><span style="color:var(--primary-dark);font-weight:bold;">'+fmt(o.total)+' ت</span></div>');if($('orderDetailModal'))$('orderDetailModal').classList.add('open')}
+function viewOrderDetail(id){
+ var o=orders.find(function(x){return sameId(x.id,id)});if(!o)return;currentViewingOrder=o;
+ var items=(o.items||[]).map(function(it){return '<div class="detail-row"><span>'+esc(it.name)+' × '+fmt(it.qty)+'</span><span class="amount">'+fmt(it.price*it.qty)+' ت</span></div>'}).join('');
+ var pmLine=o.payment_method?'<div class="detail-row"><span class="name">روش پرداخت:</span><span>'+(o.payment_method==='card'?'💳 کارت بانکی':'🌐 آنلاین')+'</span></div>':'';
+ var psLine=o.payment_status?'<div class="detail-row"><span class="name">وضعیت پرداخت:</span><span>'+(o.payment_status==='paid'?'✅ پرداخت شده':'⏳ در انتظار پرداخت')+'</span></div>':'';
+ safeSet('orderDetailBody','innerHTML','<div class="detail-row"><span class="name">کد سفارش:</span><span style="font-family:monospace;">#'+esc(o.track_code||trackOf(o))+'</span></div><div class="detail-row"><span class="name">تاریخ:</span><span>'+esc(o.date||'')+'</span></div><div class="detail-row"><span class="name">کاربر:</span><span>'+esc(o.user_name||'')+'</span></div><div class="detail-row"><span class="name">تلفن:</span><span>'+esc(o.phone||'')+'</span></div><div class="detail-row"><span class="name">آدرس:</span><span style="font-size:.82rem;">'+esc(o.address||'')+'</span></div><div class="detail-row"><span class="name">وضعیت:</span><span class="status-badge '+(STATUS_LABELS[o.status||'pending']||STATUS_LABELS.pending).cls+'">'+(STATUS_LABELS[o.status||'pending']||STATUS_LABELS.pending).label+'</span></div>'+pmLine+psLine+'<h4 style="margin-top:14px;">اقلام:</h4>'+items+'<div class="detail-row" style="margin-top:10px;"><span class="name">جمع کالاها:</span><span>'+fmt(o.subtotal||o.total)+' ت</span></div>'+(o.discount?'<div class="detail-row"><span class="name" style="color:var(--danger)">تخفیف:</span><span style="color:var(--danger)">'+fmt(o.discount)+' ت</span></div>':'')+(o.shipping!==undefined?'<div class="detail-row"><span class="name">ارسال:</span><span>'+(o.shipping?fmt(o.shipping)+' ت':'رایگان')+'</span></div>':'')+'<div class="detail-row" style="font-size:1.05rem;"><span class="name">جمع کل:</span><span style="color:var(--primary-dark);font-weight:bold;">'+fmt(o.total)+' ت</span></div>');
+ if($('orderDetailModal'))$('orderDetailModal').classList.add('open');
+}
 function closeOrderDetailModal(){if($('orderDetailModal'))$('orderDetailModal').classList.remove('open');currentViewingOrder=null}
 function printInvoice(){var o=currentViewingOrder;if(!o)return;var items=(o.items||[]).map(function(it){return '<tr><td>'+esc(it.name)+'</td><td>'+fmt(it.qty)+'</td><td>'+fmt(it.price)+'</td><td>'+fmt(it.price*it.qty)+'</td></tr>'}).join('');var w=window.open('','','width=800,height=600');if(!w){showToast('پاپ‌آپ مسدود شد','warning');return}w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>فاکتور</title><style>body{font-family:Tahoma;padding:30px}h1{color:#EA580C}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:8px;text-align:right}th{background:#faf6f0}.totals{margin-top:20px;text-align:left;font-size:1.1rem}</style></head><body><h1>🌿 '+esc(shopInfo.brand)+'</h1><p>'+esc(shopInfo.phone)+' | '+esc(shopInfo.email)+'</p><h3>فاکتور سفارش #'+esc(o.track_code||trackOf(o))+'</h3><p>تاریخ: '+esc(o.date)+'</p><p>مشتری: '+esc(o.user_name)+' — '+esc(o.phone||'')+'</p><p>آدرس: '+esc(o.address||'')+'</p><table><thead><tr><th>محصول</th><th>تعداد</th><th>قیمت</th><th>جمع</th></tr></thead><tbody>'+items+'</tbody></table><div class="totals"><div>جمع کالاها: '+fmt(o.subtotal||o.total)+' ت</div>'+(o.discount?'<div>تخفیف: '+fmt(o.discount)+' ت</div>':'')+(o.shipping!==undefined?'<div>ارسال: '+(o.shipping?fmt(o.shipping)+' ت':'رایگان')+'</div>':'')+'<div style="font-weight:bold;font-size:1.3rem;margin-top:10px;color:#EA580C">جمع کل: '+fmt(o.total)+' تومان</div></div><script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>');w.document.close()}
 
@@ -540,5 +562,6 @@ Object.assign(window,{
  aiGenSave:aiGenSave,aiGenCancel:aiGenCancel,aiToggleImage:aiToggleImage,saveAI:saveAI,savePexels:savePexels,saveSupabase:saveSupabase,
  clearFilters:clearFilters,goPage:goPage,toggleNotifs:toggleNotifs,closeNotifModal:closeNotifModal,importCSV:importCSV,
  exportProductsCSV:exportProductsCSV,exportOrdersCSV:exportOrdersCSV,downloadSampleCSV:downloadSampleCSV,shareProduct:shareProduct,
- submitContact:submitContact,updateWishCount:updateWishCount,renderProducts:renderProducts,renderAdmin:renderAdmin,hideSearchSuggest:hideSearchSuggest
+ submitContact:submitContact,updateWishCount:updateWishCount,renderProducts:renderProducts,renderAdmin:renderAdmin,hideSearchSuggest:hideSearchSuggest,
+ selectPayMethod:selectPayMethod
 });
