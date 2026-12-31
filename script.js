@@ -590,6 +590,7 @@ Object.assign(window,{
  submitContact:submitContact,updateWishCount:updateWishCount,renderProducts:renderProducts,renderAdmin:renderAdmin,hideSearchSuggest:hideSearchSuggest,
  selectPayMethod:selectPayMethod,renderPaymentPage:renderPaymentPage,copyPayInfo:copyPayInfo
 function saveShopInfo(){
+ function saveShopInfo(){
  shopInfo={
   brand:($('siBrand')&&$('siBrand').value.trim())||'فروشگاه',
   slogan:($('siSlogan')&&$('siSlogan').value.trim())||'',
@@ -605,4 +606,3 @@ function saveShopInfo(){
  safeText('siStatus','✅ ذخیره شد.');
  showToast('تنظیمات ذخیره شد','success');
 }
-});
