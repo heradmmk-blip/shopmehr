@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<body style="font-family:monospace;padding:20px;direction:ltr;">
+<h3>Debug</h3>
+<pre id="out">در حال تست...</pre>
+<script>
+fetch('index.html').then(function(r){return r.text()}).then(function(t){
+  document.getElementById('out').textContent =
+    'paymentPage: ' + t.includes('page-payment') + '\n' +
+    'paymentBody: ' + t.includes('paymentBody') + '\n' +
+    'go payment: ' + t.includes("if(page==='payment')") + '\n' +
+    'renderPaymentPage: ' + t.includes('function renderPaymentPage') + '\n' +
+    'completeOrder payment: ' + t.includes("go('payment')") + '\n' +
+    'saveShopInfo cardNumber: ' + t.includes('cardNumber:');
+});
+</script>
+</body>
+</html>
