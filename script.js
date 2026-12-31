@@ -1,4 +1,4 @@
-/* لرمارکت v4 — خرید مهمان + Supabase + حالت محلی + پرداخت کارت بانکی + هدایت به صفحه پرداخت */
+/* لرمارکت v4 — نسخه نهایی کامل: خرید مهمان + Supabase + حالت محلی + پرداخت کارت بانکی + هدایت خودکار به صفحه پرداخت */
 var CONFIG={brandName:'لرمارکت',slogan:'تازه، سریع، به‌صرفه',defaultAdminPass:'mehrshop123',imageBucket:'products',imageMaxSize:800,imageQuality:.8,defaultShipCost:30000,defaultFreeShipOver:500000};
 var ADMIN_EMAILS=['admin@larmarket.ir','heradmmk@gmail.com','heradmmk@gmil.com','afsungar60@gmail.com'];
 var sb=null,dbConnected=false,supabaseReachable=false;
@@ -131,7 +131,20 @@ function addImageByUrl(){var url=prompt('آدرس عکس (URL):');if(!url)return
 
 /* Shop settings */
 function applyShopInfo(){var s=shopInfo;safeText('brandName',s.brand||'فروشگاه');document.title=(s.brand||'فروشگاه')+' | '+(s.slogan||'');if(s.topBar&&$('topBar')){var sp=$('topBar').querySelector('.top-bar-text');if(sp)sp.textContent=s.topBar}safeText('heroTitle',(banner.text||s.slogan||'خرید آسان')+' '+(banner.url||'🌿'));safeText('ftBrand','🌿 '+(s.brand||'فروشگاه'));safeText('ftSlogan',(s.slogan||'')+'.');safeText('ftPhone',s.phone||'');safeText('ftEmail',s.email||'');safeText('ftCopyBrand',s.brand||'');safeText('ctPhone',s.phone||'');safeText('ctEmail',s.email||'');safeText('abTitle','🌿 درباره '+(s.brand||''));safeText('abSlogan',s.slogan||'');safeText('abStory',s.story||'')}
-function saveShopInfo(){shopInfo={brand:($('siBrand')&&$('siBrand').value.trim())||'فروشگاه',slogan:($('siSlogan')&&$('siSlogan').value.trim())||'',phone:($('siPhone')&&$('siPhone').value.trim())||'',email:($('siEmail')&&$('siEmail').value.trim())||'',address:($('siAddress')&&$('siAddress').value.trim())||'',topBar:($('siTopBar')&&$('siTopBar').value.trim())||'',story:($('siStory')&&$('siStory').value.trim())||'',cardNumber:($('siCardNumber')&&$('siCardNumber').value.trim())||''};saveLS('mehr_shopinfo',shopInfo);applyShopInfo();safeText('siStatus','✅ ذخیره شد.');showToast('تنظیمات ذخیره شد','success')}
+function saveShopInfo(){
+ shopInfo={
+  brand:($('siBrand')&&$('siBrand').value.trim())||'فروشگاه',
+  slogan:($('siSlogan')&&$('siSlogan').value.trim())||'',
+  phone:($('siPhone')&&$('siPhone').value.trim())||'',
+  email:($('siEmail')&&$('siEmail').value.trim())||'',
+  address:($('siAddress')&&$('siAddress').value.trim())||'',
+  topBar:($('siTopBar')&&$('siTopBar').value.trim())||'',
+  story:($('siStory')&&$('siStory').value.trim())||'',
+  cardNumber:($('siCardNumber')&&$('siCardNumber').value.trim())||shopInfo.cardNumber||''
+ };
+ saveLS('mehr_shopinfo',shopInfo);applyShopInfo();
+ safeText('siStatus','✅ ذخیره شد.');showToast('تنظیمات ذخیره شد','success');
+}
 function saveShipping(){shipCfg={cost:Number($('shipCost')&&$('shipCost').value)||0,freeOver:Number($('freeShipOver')&&$('freeShipOver').value)||0};saveLS('mehr_shipping',shipCfg);safeText('shipStatus','✅ ذخیره شد.');showToast('تنظیمات ارسال ذخیره شد','success');updateCart()}
 function saveBanner(){banner={url:($('bannerUrl')&&$('bannerUrl').value.trim())||'🌿',text:($('bannerText')&&$('bannerText').value.trim())||''};saveLS('mehr_banner',banner);applyShopInfo();showToast('بنر ذخیره شد','success')}
 
@@ -570,7 +583,6 @@ async function init(){
  if($('checkout'))$('checkout').onclick=checkout;
  window.addEventListener('scroll',function(){var st=$('scrollTop');if(st)st.classList.toggle('show',window.scrollY>300);if(infiniteScrollMode&&$('page-home')&&$('page-home').classList.contains('active')){var w=$('loadMoreWrap');if(w&&w.style.display!=='none'){var rect=w.getBoundingClientRect();if(rect.top<window.innerHeight+200)loadMore()}}});
 }
-init();
 
 Object.assign(window,{
  go:go,setCat:setCat,scrollToProducts:scrollToProducts,openCart:openCart,closeCart:closeCart,changeQty:changeQty,addToCart:addToCart,
@@ -589,19 +601,6 @@ Object.assign(window,{
  exportProductsCSV:exportProductsCSV,exportOrdersCSV:exportOrdersCSV,downloadSampleCSV:downloadSampleCSV,shareProduct:shareProduct,
  submitContact:submitContact,updateWishCount:updateWishCount,renderProducts:renderProducts,renderAdmin:renderAdmin,hideSearchSuggest:hideSearchSuggest,
  selectPayMethod:selectPayMethod,renderPaymentPage:renderPaymentPage,copyPayInfo:copyPayInfo
-function saveShopInfo(){
- shopInfo={
-  brand:($('siBrand')&&$('siBrand').value.trim())||'فروشگاه',
-  slogan:($('siSlogan')&&$('siSlogan').value.trim())||'',
-  phone:($('siPhone')&&$('siPhone').value.trim())||'',
-  email:($('siEmail')&&$('siEmail').value.trim())||'',
-  address:($('siAddress')&&$('siAddress').value.trim())||'',
-  topBar:($('siTopBar')&&$('siTopBar').value.trim())||'',
-  story:($('siStory')&&$('siStory').value.trim())||'',
-  cardNumber:($('siCardNumber')&&$('siCardNumber').value.trim())||shopInfo.cardNumber||''
- };
- saveLS('mehr_shopinfo',shopInfo);
- applyShopInfo();
- safeText('siStatus','✅ ذخیره شد.');
- showToast('تنظیمات ذخیره شد','success');
-}
+});
+
+init();
