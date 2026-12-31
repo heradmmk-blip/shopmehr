@@ -589,4 +589,20 @@ Object.assign(window,{
  exportProductsCSV:exportProductsCSV,exportOrdersCSV:exportOrdersCSV,downloadSampleCSV:downloadSampleCSV,shareProduct:shareProduct,
  submitContact:submitContact,updateWishCount:updateWishCount,renderProducts:renderProducts,renderAdmin:renderAdmin,hideSearchSuggest:hideSearchSuggest,
  selectPayMethod:selectPayMethod,renderPaymentPage:renderPaymentPage,copyPayInfo:copyPayInfo
+function saveShopInfo(){
+ shopInfo={
+  brand:($('siBrand')&&$('siBrand').value.trim())||'فروشگاه',
+  slogan:($('siSlogan')&&$('siSlogan').value.trim())||'',
+  phone:($('siPhone')&&$('siPhone').value.trim())||'',
+  email:($('siEmail')&&$('siEmail').value.trim())||'',
+  address:($('siAddress')&&$('siAddress').value.trim())||'',
+  topBar:($('siTopBar')&&$('siTopBar').value.trim())||'',
+  story:($('siStory')&&$('siStory').value.trim())||'',
+  cardNumber:($('siCardNumber')&&$('siCardNumber').value.trim())||shopInfo.cardNumber||''
+ };
+ saveLS('mehr_shopinfo',shopInfo);
+ applyShopInfo();
+ safeText('siStatus','✅ ذخیره شد.');
+ showToast('تنظیمات ذخیره شد','success');
+}
 });
