@@ -147,15 +147,7 @@ function saveShopInfo(){
 }
 function saveShipping(){shipCfg={cost:Number($('shipCost')&&$('shipCost').value)||0,freeOver:Number($('freeShipOver')&&$('freeShipOver').value)||0};saveLS('mehr_shipping',shipCfg);safeText('shipStatus','✅ ذخیره شد.');showToast('تنظیمات ارسال ذخیره شد','success');updateCart()}
 function saveBanner(){banner={url:($('bannerUrl')&&$('bannerUrl').value.trim())||'🌿',text:($('bannerText')&&$('bannerText').value.trim())||''};saveLS('mehr_banner',banner);applyShopInfo();showToast('بنر ذخیره شد','success')}
-
-/* Navigation */
-function go(page){
- if((page==='account'||page==='addresses'||page==='my-orders')&&!user){openAuth();return}
- if(page==='adminLogin'||page==='admin'){if(!isAdmin()){showToast('دسترسی ندارید','error');page='home'}else if(page==='admin'&&!adminAuth)page='adminLogin'}
- var ps=document.querySelectorAll('.page');for(var i=0;i<ps.length;i++)ps[i].classList.remove('active');
- var el=$('page-'+page);if(!el){console.error('no page-'+page);showToast('صفحه یافت نشد','error');return}
- el.classList.add('active');if(window.scrollTo)window.scrollTo({top:0,behavior:'smooth'});
- try{if(page==='admin')renderAdmin();if(page==='wish')renderWishlist();if(page==='account')renderAccount();if(page==='addresses')renderAddresses();if(page==='my-orders')renderMyOrders();if(page==='gallery')renderGallery();if(page==='payment')renderPaymentPage(currentPayingOrder)}catch(e){console.error(e)}
+try{if(page==='admin')renderAdmin();if(page==='wish')renderWishlist();if(page==='account')renderAccount();if(page==='addresses')renderAddresses();if(page==='my-orders')renderMyOrders();if(page==='gallery')renderGallery();if(page==='payment')renderPaymentPage(currentPayingOrder)}catch(e){console.error(e)}
 }
 function scrollToProducts(){var s=$('productsSection');if(s)s.scrollIntoView({behavior:'smooth'})}
 function renderGallery(){var g=$('galleryGrid');if(!g)return;var imgs=[];products.forEach(function(p){getProductImages(p).forEach(function(u){if(imgs.indexOf(u)===-1)imgs.push(u)})});if(!imgs.length){g.innerHTML='<p style="color:var(--muted);grid-column:1/-1;text-align:center;">عکسی موجود نیست</p>';return}g.innerHTML=imgs.slice(0,30).map(function(u){return '<img src="'+esc(u)+'" loading="lazy" onclick="window.open(this.src,\'_blank\')">'}).join('')}
