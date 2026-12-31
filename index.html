@@ -1909,6 +1909,18 @@ function renderAdmin(){
   $('sbKey').value = supabaseCfg.key || '';
   $('sbStatus').textContent = dbConnected ? '✅ متصل' : '⚠️ متصل نیست';
   $('sbStatus').style.color = dbConnected ? '#16A34A' : '#D97706';
+  if(!document.getElementById('siCardNumber')){
+  var st=document.getElementById('siStory');
+  if(st&&st.parentElement){
+    var w=document.createElement('div');
+    w.className='form-group';
+    w.innerHTML='<label>شماره کارت برای واریز</label><input id="siCardNumber" placeholder="6037-xxxx-xxxx-xxxx" dir="ltr">';
+    st.parentElement.appendChild(w);
+  }
+}
+if(document.getElementById('siCardNumber')){
+  document.getElementById('siCardNumber').value=shopInfo.cardNumber||'';
+}
   renderProductCatOptions();
 }
 
