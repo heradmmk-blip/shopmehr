@@ -3101,4 +3101,75 @@ window.submitContact = submitContact;
 window.updateWishCount = updateWishCount;
 window.renderProducts = renderProducts;
 window.renderAdmin = renderAdmin;
+<script>
+(function(){
+  // اطمینان از وجود صفحه پرداخت
+  if(!document.getElementById('page-payment')){
+    var sec=document.createElement('section');
+    sec.id='page-payment';
+    sec.className='page';
+    sec.innerHTML='<div class="section-title"><h3>💳 پرداخت</h3><span><button class="btn btn-outline btn-sm" onclick="go(\'home\')">← بازگشت</button></span></div><div id="paymentBody"></div>';
+    document.querySelector('main').appendChild(sec);
+  }
+
+  // تابع نمایش صفحه پرداخت
+  window.renderPaymentPage = function(o){
+    var el=document.getElementById('paymentBody');
+    if(!el) return;
+    if(!o){ el.innerHTML='<div class="empty-box"><div class="big">💳</div><h4>سفارشی برای پرداخت نیست</h4></div>'; return; }
+    var card=(window.shopInfo && window.shopInfo.cardNumber) ? window.shopInfo.cardNumber : 'شماره کارت در پنل تنظیم نشده';
+    el.innerHTML =
+      '<div class="track-card" style="text-align:center;">'+
+      '<div style="font-size:2.6rem;">💳</div>'+
+      '<h3 style="margin:8px 0;color:var(--primary-dark);">پرداخت سفارش</h3>'+
+      '<p style="font-size:.85rem;color:var(--muted);margin:6px 0;">کد پیگیری:</p>'+
+      '<div style="font-family:monospace;font-size:1.5rem;font-weight:bold;color:#EA580C;letter-spacing:2px;padding:10px;background:#fff7ed;border-radius:10px;border:2px dashed #FDBA74;margin-bottom:12px;">'+(o.track_code||'')+'</div>'+
+      '<p style="font-size:.9rem;margin:8px 0;">مبلغ قابل پرداخت:</p>'+
+      '<div style="font-size:1.3rem;font-weight:bold;color:var(--primary-dark);margin-bottom:14px;">'+(Number(o.total||0).toLocaleString('fa-IR'))+' تومان</div>'+
+      '<p style="font-size:.85rem;line-height:1.9;">لطفاً مبلغ را به شماره کارت زیر واریز کنید:</p>'+
+      '<div style="font-family:monospace;font-size:1.05rem;font-weight:bold;background:#f8fafc;border-radius:10px;padding:12px;margin:8px 0;border:1px dashed #cbd5e1;direction:ltr;">'+card+'</div>'+
+      '<p style="font-size:.78rem;color:var(--muted);margin-top:8px;">پس از واریز، کد پیگیری را نگه دارید. تأیید پرداخت توسط پشتیبانی انجام می‌شود.</p>'+
+      '<div style="display:flex;gap:8px;flex-direction:column;margin-top:16px;">'+
+      '<button class="btn" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+(o.track_code||'')+'\')">📋 کپی کد پیگیری</button>'+
+      '<button class="btn btn-outline" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+card+'\')">📋 کپی شماره کارت</button>'+
+      '<button class="btn btn-outline" onclick="go(\'home\')">بازگشت به فروشگاه</button>'+
+      '</div></div>';
+  };
+
+  // جایگزینی تابع go برای پشتیبانی از صفحه پرداخت
+  var _oldGo = window.go;
+  window.go = function(page){
+    if(page==='payment'){
+      document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+      var el=document.getElementById('page-payment');
+      if(el) el.classList.add('active');
+      window.scrollTo({top:0,behavior:'smooth'});
+      window.renderPaymentPage(window.currentPayingOrder);
+      return;
+    }
+    if(_oldGo) _oldGo(page);
+  };
+
+  // اطمینان از اینکه currentPayingOrder تعریف شده
+  if(typeof window.currentPayingOrder === 'undefined') window.currentPayingOrder = null;
+
+  // شنود روی دکمه ذخیره آدرس (در مودال آدرس)
+  var _oldSaveAddress = window.saveAddress;
+  window.saveAddress = async function(){
+    // اگر در حالت checkout هستیم، بعد از ثبت سفارش به صفحه پرداخت برو
+    var isCheckout = window.checkoutMode;
+    if(isCheckout){
+      // اجرای تابع اصلی برای ثبت سفارش
+      if(_oldSaveAddress) await _oldSaveAddress();
+      // بعد از ثبت سفارش، مستقیم به صفحه پرداخت برو
+      setTimeout(function(){
+        if(window.currentPayingOrder){
+          window.go('payment');
+        }
+      }, 200);
+      return;
+    }
+    if(_oldSaveAddress) await _oldSaveAddress();
+  };
+})();
 </script>
